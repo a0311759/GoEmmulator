@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Go Online Compiler Documentation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head><body class="doc">
+<header class="top">
+  <h1>Go Online Compiler</h1>
+  <nav><a href="index.html">Compiler</a><a href="documentation.html" aria-current="page">Documentation</a></nav>
+  <a class="btn" href="index.html">Open the compiler</a>
+</header>
+<main>
+<h2 id="overview">How this works</h2>
+<p>This site translates Go to JavaScript inside your browser, runs it in a background worker and prints the result in a console. Nothing is uploaded. It is a re-implementation of a <b>subset</b> of Go, not the official Go toolchain: structs, methods, interfaces, slices, maps, closures, multiple return values and fmt formatting work, but several well-known features are missing. They are all listed under <a href="#unsupported">Differences and unsupported features</a>, so read that section before you write something large.</p>
+<p>The page has a <a href="#tutorial">Go tutorial</a> whose examples you can paste into the compiler (the output below each example was produced by this compiler), a <a href="#library">library reference</a>, then <a href="#unsupported">differences</a>, <a href="#limits">limits</a>, <a href="#errors">errors</a> and <a href="#files">files</a>.</p>
+<ul class="toc">
+  <li><a href="#using">Using the page</a></li><li><a href="#tutorial">Tutorial</a></li><li><a href="#library">Library reference</a></li>
+  <li><a href="#unsupported">Differences</a></li><li><a href="#limits">Limits</a></li><li><a href="#errors">Errors</a></li><li><a href="#files">Files</a></li>
+</ul>
+
+<h2 id="using">Using the page</h2>
+<ul>
+<li>Choose an example or write code, then press <b>Run</b> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. <b>Stop</b> cancels a program that never ends.</li>
+<li>When the program reads input (<code>fmt.Scan</code> / <code>fmt.Scanln</code>), an input line appears in the console. Type and press <kbd>Enter</kbd> or <b>Send</b>. <b>End input</b> (<kbd>Ctrl</kbd>+<kbd>D</kbd>) ends the input.</li>
+<li><b>Open .go</b>, <b>Download main.go</b> and <b>Download output</b> move code and results in and out. Your code is kept in the browser tab (session storage) and comes back if the tab reloads; it is cleared when the tab is closed.</li>
+<li>Editor helpers: line numbers, a <b>Wrap</b> button (or <kbd>Alt</kbd>+<kbd>Z</kbd>), automatic closing of brackets and quotes, and a suggestion list while you type (<kbd>Enter</kbd> or <kbd>Tab</kbd> accepts, <kbd>Esc</kbd> closes, <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens it). The moon/sun button switches between dark and light themes.</li>
+<li>Write <b>one file</b>. It must start with <code>package main</code> and have <code>func main()</code>. Only the standard-library parts listed in the <a href="#library">library reference</a> exist; <code>import</code>/<code>use</code> lines are not checked.</li>
+</ul>
+<p class="note">A browser cannot pause a running program. After each line you send, the program restarts from the top and your earlier answers are replayed. Output is limited to 400 KB per run. A program that prints the time or unseeded random numbers may print something different on each replay.</p>
+
+<h2 id="tutorial">Go tutorial</h2>
+<p>Each example is a complete program. Copy it into the editor and press Run.</p>
+<h3 id="t-1">1. Hello, World</h3>
+<p>Every Go program is one file with <code>package main</code> and a <code>func main()</code>. <code>import</code> lines name the packages you use (they are accepted and checked loosely). <code>fmt.Println</code> prints its arguments separated by spaces and ends the line.</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+func main() {
+	fmt.Println(&quot;Hello, World!&quot;)
+	fmt.Println(&quot;a&quot;, 1, 2.5, true)
+	fmt.Print(&quot;no newline, &quot;)
+	fmt.Print(&quot;then newline\n&quot;)
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>Hello, World!
+a 1 2.5 true
+no newline, then newline
+</code></pre>
+<h3 id="t-2">2. Variables and types</h3>
+<p>Declare with <code>var</code> or the short form <code>:=</code> inside functions. Types are <code>int</code>, <code>int8</code>..<code>int64</code>, <code>uint</code>..<code>uint64</code>, <code>float32</code>, <code>float64</code>, <code>bool</code>, <code>string</code>, <code>byte</code> and <code>rune</code>. Unassigned variables get their zero value. Constants use <code>const</code>, and <code>iota</code> counts up inside a const block.</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+const (
+	Red = iota
+	Green
+	Blue
+)
+
+func main() {
+	var a int = 7
+	var b float64 = 2
+	c := &quot;go&quot;
+	var d bool
+	var e int64 = 1 &lt;&lt; 40
+	fmt.Println(a, b, c, d, e)
+	fmt.Println(a/2, float64(a)/b, Red, Green, Blue)
+	var u uint8 = 250
+	u += 10
+	fmt.Println(u)
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>7 2 go false 256
+3 3.5 0 1 2
+4
+</code></pre>
+<h3 id="t-3">3. Control flow</h3>
+<p><code>if</code>, <code>for</code> and <code>switch</code> need no parentheses. <code>for</code> is Go's only loop: use it with three parts, with just a condition, or with <code>range</code>. A <code>switch</code> case does not fall through, and a tagless <code>switch</code> works like an if-else chain. (<code>break</code> and <code>fallthrough</code> inside a switch are not supported; they are not needed.)</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+func main() {
+	for i := 0; i &lt; 3; i++ {
+		fmt.Print(i, &quot; &quot;)
+	}
+	fmt.Println()
+	n := 1
+	for n &lt; 100 {
+		n *= 3
+	}
+	fmt.Println(n)
+	for i, w := range []string{&quot;a&quot;, &quot;b&quot;} {
+		fmt.Println(i, w)
+	}
+	if x := n % 2; x == 1 {
+		fmt.Println(&quot;odd&quot;)
+	} else {
+		fmt.Println(&quot;even&quot;)
+	}
+	switch n {
+	case 1, 2:
+		fmt.Println(&quot;tiny&quot;)
+	case 243:
+		fmt.Println(&quot;243!&quot;)
+	default:
+		fmt.Println(&quot;other&quot;)
+	}
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>0 1 2 
+243
+0 a
+1 b
+odd
+243!
+</code></pre>
+<h3 id="t-4">4. Functions and multiple results</h3>
+<p>Functions may return several values. Use <code>_</code> to ignore one. Functions are values too, so you can store them in variables or return them (closures keep the variables they use).</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+func divmod(a, b int) (int, int) {
+	return a / b, a % b
+}
+
+func counter() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func sum(nums ...int) int {
+	t := 0
+	for _, v := range nums {
+		t += v
+	}
+	return t
+}
+
+func main() {
+	q, r := divmod(17, 5)
+	fmt.Println(q, r)
+	next := counter()
+	fmt.Println(next(), next(), next())
+	fmt.Println(sum(1, 2, 3, 4))
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>3 2
+1 2 3
+10
+</code></pre>
+<h3 id="t-5">5. Slices</h3>
+<p>A slice is a growable list: <code>[]int{1,2,3}</code>, <code>make([]int, n)</code>, <code>append</code>, <code>len</code> and slicing <code>s[a:b]</code> all work. Slices of slices give 2-D tables. Fixed-size arrays such as <code>[3]int</code> are not supported: use <code>make([]int, 3)</code> instead.</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+func main() {
+	nums := []int{5, 3, 8}
+	nums = append(nums, 1, 9)
+	fmt.Println(nums, len(nums), nums[1:4])
+	sq := make([]int, 5)
+	for i := range sq {
+		sq[i] = i * i
+	}
+	fmt.Println(sq)
+	grid := make([][]int, 3)
+	for i := range grid {
+		grid[i] = make([]int, 3)
+		for j := range grid[i] {
+			grid[i][j] = i * j
+		}
+	}
+	fmt.Println(grid)
+	more := []int{100, 200}
+	nums = append(nums, more...)
+	fmt.Println(nums)
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>[5 3 8 1 9] 5 [3 8 1]
+[0 1 4 9 16]
+[[0 0 0] [0 1 2] [0 2 4]]
+[5 3 8 1 9 100 200]
+</code></pre>
+<h3 id="t-6">6. Maps</h3>
+<p><code>map[string]int{}</code> or <code>make(map[string]int)</code> creates a map. Reading a missing key gives the zero value, so <code>m[k]++</code> counts things. <code>delete</code> removes a key. The two-value form <code>v, ok := m[k]</code> is not reliable here; test <code>m[k] == 0</code> or keep a separate list of keys instead. Print a map by looping over it: printing the whole map with <code>Println</code> shows internal data.</p>
+<pre class="ex"><code>package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	counts := map[string]int{}
+	order := []string{}
+	for _, w := range strings.Fields(&quot;the cat and the hat and the bat&quot;) {
+		if counts[w] == 0 {
+			order = append(order, w)
+		}
+		counts[w]++
+	}
+	for _, w := range order {
+		fmt.Printf(&quot;%-4s %d\n&quot;, w, counts[w])
+	}
+	delete(counts, &quot;the&quot;)
+	fmt.Println(counts[&quot;the&quot;])
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>the  3
+cat  1
+and  2
+hat  1
+bat  1
+0
+</code></pre>
+<h3 id="t-7">7. Structs and methods</h3>
+<p>Define data with <code>struct</code> and attach methods with a receiver. Use a pointer receiver (<code>*Stack</code>) when the method must change the value. Struct literals can name fields (<code>Point{X: 1, Y: 2}</code>) or list them in order. <code>&amp;T{}</code> makes a pointer.</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+type Point struct {
+	X, Y float64
+}
+
+func (p Point) Add(o Point) Point {
+	return Point{p.X + o.X, p.Y + o.Y}
+}
+
+type Stack struct {
+	items []int
+}
+
+func (s *Stack) Push(x int) { s.items = append(s.items, x) }
+func (s *Stack) Pop() int {
+	x := s.items[len(s.items)-1]
+	s.items = s.items[:len(s.items)-1]
+	return x
+}
+
+func main() {
+	a := Point{1, 2}
+	b := Point{X: 10, Y: 20}
+	fmt.Println(a.Add(b))
+	s := &amp;Stack{}
+	s.Push(1)
+	s.Push(2)
+	fmt.Println(s.Pop(), len(s.items))
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>{11 22}
+2 1
+</code></pre>
+<h3 id="t-8">8. Interfaces</h3>
+<p>A type implements an interface just by having its methods; there is no <code>implements</code> keyword. A slice of an interface type can hold different concrete types.</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+type Shape interface {
+	Area() float64
+	Name() string
+}
+
+type Rect struct{ W, H float64 }
+type Circle struct{ R float64 }
+
+func (r Rect) Area() float64   { return r.W * r.H }
+func (r Rect) Name() string    { return &quot;Rectangle&quot; }
+func (c Circle) Area() float64 { return 3.14159 * c.R * c.R }
+func (c Circle) Name() string  { return &quot;Circle&quot; }
+
+func main() {
+	shapes := []Shape{Rect{2, 3}, Circle{1.5}}
+	for _, s := range shapes {
+		fmt.Printf(&quot;%s: %.2f\n&quot;, s.Name(), s.Area())
+	}
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>Rectangle: 6.00
+Circle: 7.07
+</code></pre>
+<h3 id="t-9">9. Formatting with fmt</h3>
+<p><code>Printf</code> supports <code>%d %s %f %v %c %q %t</code>, widths such as <code>%5d</code> and <code>%-8s</code>, precision <code>%.2f</code>, zero padding <code>%05d</code> and <code>%+d</code>. <code>Sprintf</code> returns the text instead of printing it. Not supported: <code>%x</code>, <code>%b</code>, <code>%o</code>, <code>%e</code> (they print like <code>%v</code>) and <code>%T</code> (it prints a JavaScript type name).</p>
+<pre class="ex"><code>package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	fmt.Printf(&quot;[%5d] [%-6s] [%.3f] [%05d] [%+d]\n&quot;, 42, &quot;go&quot;, 3.14159, 7, 5)
+	fmt.Printf(&quot;%v %s %c %q %t\n&quot;, []int{1, 2}, &quot;text&quot;, 65, &quot;hi&quot;, true)
+	s := fmt.Sprintf(&quot;%d-%d&quot;, 1, 2)
+	fmt.Println(s, strings.ToUpper(s), strings.Repeat(&quot;ab&quot;, 3))
+	fmt.Println(strings.Contains(&quot;seafood&quot;, &quot;foo&quot;), strings.Split(&quot;a,b,c&quot;, &quot;,&quot;), strings.Index(&quot;chicken&quot;, &quot;ken&quot;))
+}
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>[   42] [go    ] [3.142] [00007] [+5]
+[1 2] text A &quot;hi&quot; true
+1-2 1-2 ababab
+true [a b c] 4
+</code></pre>
+<h3 id="t-10">10. Reading input</h3>
+<p><code>fmt.Scan</code> and <code>fmt.Scanln</code> read space-separated values into variables passed with <code>&amp;</code>. When the program needs input, the console shows an input line: type and press Enter.</p>
+<pre class="ex"><code>package main
+
+import &quot;fmt&quot;
+
+func main() {
+	var name string
+	var a, b int
+	fmt.Print(&quot;Your name: &quot;)
+	fmt.Scan(&amp;name)
+	fmt.Print(&quot;Two numbers: &quot;)
+	fmt.Scan(&amp;a, &amp;b)
+	fmt.Printf(&quot;Hello, %s! %d + %d = %d\n&quot;, name, a, b, a+b)
+}
+</code></pre>
+<p class="lbl">Input typed into the console:</p>
+<pre class="out"><code>Ann
+3 4
+</code></pre>
+<p class="lbl">Output:</p>
+<pre class="out"><code>Your name: Two numbers: Hello, Ann! 3 + 4 = 7
+</code></pre>
+<h2 id="library">Library reference</h2>
+<p>Only the items below exist. Anything else (for example <code>sort</code>, <code>os</code>, <code>bufio</code>, <code>errors</code>, <code>time</code>, <code>sync</code>, <code>strings.Builder</code>) gives a compile error such as <code>sort.Strings is not supported</code>.</p>
+<table>
+<tr><th>Area</th><th>Available</th></tr>
+<tr><td>Types</td><td><code>int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 float32 float64 bool string byte rune any</code>. Integers wrap at their size; 64-bit integers are exact.</td></tr>
+<tr><td>Built-in functions</td><td><code>len append make delete min max panic println print</code> and conversions such as <code>int(x)</code>, <code>float64(x)</code>, <code>string(r)</code>. <code>copy</code>, <code>cap</code>, <code>new</code>, <code>close</code> and <code>recover</code> are not available.</td></tr>
+<tr><td>fmt</td><td><code>Println Print Printf Sprintf Sprint Sprintln Scan Scanln</code>. Verbs: <code>%d %s %f %v %c %q %t %%</code> with width, <code>-</code>, <code>0</code>, <code>+</code> and precision.</td></tr>
+<tr><td>strings</td><td><code>ToUpper ToLower Contains HasPrefix HasSuffix TrimSpace Index ReplaceAll Repeat Split Fields Join</code></td></tr>
+<tr><td>strconv</td><td><code>Itoa</code> only (no <code>Atoi</code>, <code>ParseInt</code>, <code>ParseFloat</code>)</td></tr>
+<tr><td>math</td><td><code>Sqrt Pow Abs Floor Max Min Sin Cos Tan Log Log2 Log10 Exp Round Cbrt</code> and the other functions whose name is the same as in .NET&#39;s <code>Math</code>. Not available: <code>Ceil</code>, <code>Trunc</code>, <code>Hypot</code>, constants such as <code>math.Pi</code> and <code>math.MaxInt64</code>.</td></tr>
+<tr><td>Declarations</td><td><code>var</code>, <code>const</code> (with <code>iota</code>), <code>:=</code>, top-level <code>struct</code> and <code>interface</code> types, methods with value or pointer receivers, function literals, variadic functions, multiple results.</td></tr>
+<tr><td>Statements</td><td><code>if</code> (with init statement), <code>for</code> (three parts, condition, <code>range</code> over slices, maps and integers), <code>switch</code> (with or without a tag), <code>break</code>, <code>continue</code>, <code>return</code>.</td></tr>
+</table>
+<h2 id="unsupported">Differences and unsupported features</h2>
+<p>Known gaps of this compiler, found by testing it and reading its source. If your program hits one of these, rewrite it as suggested.</p>
+<ul>
+<li><code>error</code> is not available: functions cannot return <code>error</code> and <code>errors.New</code> / <code>fmt.Errorf</code> do not exist. Return a <code>bool</code> or a status value instead.</li>
+<li><code>defer</code>, <code>go</code> (goroutines), channels, <code>select</code>, <code>goto</code>, <code>fallthrough</code> and <code>break</code> inside a <code>switch</code> are rejected at compile time.</li>
+<li>Generics (type parameters) and type declarations other than <code>struct</code> and <code>interface</code> (such as <code>type Celsius float64</code>) are not supported. Type declarations must be at top level, not inside a function.</li>
+<li>Fixed-size arrays (<code>[3]int</code>) do not work; use slices (<code>make([]int, 3)</code>). <code>interface{}</code> is not parsed; write <code>any</code>.</li>
+<li>Indexing a string (<code>s[i]</code>) and <code>range</code> over a string do not work, and strings are treated as UTF-16 text. Convert with <code>[]rune</code>-free code: use <code>strings.Split(s, "")</code> to get characters.</li>
+<li>The comma-ok forms <code>v, ok := m[k]</code> and type assertions are not reliable. Test <code>m[k] == 0</code> or keep a list of keys. <code>len(m)</code> of a map and <code>fmt.Println(m)</code> of a whole map do not give Go&#39;s result: loop over the map to print it.</li>
+<li>Pointers work for structs (<code>&amp;T{}</code>, pointer receivers). Pointers to plain variables (<code>p := &amp;x; *p = 5</code>) do not change the variable.</li>
+<li>A nil slice is not equal to <code>nil</code>. Use <code>len(s) == 0</code>.</li>
+<li><code>%x %b %o %e</code> and <code>%T</code> are not implemented. <code>float32</code> values print with their full double expansion (for example <code>0.10000000149011612</code>). <code>math.Round</code> rounds halves to even (2.5 gives 2).</li>
+<li>Assigning to the blank identifier from an expression (<code>_ = f()</code>) fails; call the function on its own line. The <code>init</code> function, labels and struct embedding are not supported.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Output is limited to 400 KB. A program that runs forever can be ended with <b>Stop</b>.</li>
+<li>64-bit integers are exact values (BigInt), so heavy <code>int64</code> loops are slower than <code>int</code> loops. Integer overflow wraps instead of panicking.</li>
+<li>Deep recursion is limited by the browser (usually tens of thousands of calls); a runaway recursion reports a stack overflow.</li>
+<li>Only one file, and only the standard-library parts in the reference above.</li>
+</ul>
+
+<h2 id="errors">Errors</h2>
+<p>Compile errors appear in red as <code>main.go:line: message</code>. Only the first error is shown, and the wording comes from a shared translator, so it can differ from the official Go compiler (for example it may say <em>Cannot implicitly convert type</em>). Runtime failures print <code>panic: ...</code> and exit with code 2.</p>
+
+<h2 id="files">Files</h2>
+<ul>
+<li><code>index.html</code>, <code>style.css</code>, <code>app.js</code> - the page.</li>
+<li><code>worker.js</code> - runs your program in a background thread so the page stays responsive.</li>
+<li><code>cc.js</code> - the compiler and runtime.</li>
+<li><code>documentation.html</code> - this page. Keep all files in one folder and open <code>index.html</code> in a browser. A local web server is best; if the browser blocks workers on <code>file://</code>, the page falls back to running on the main thread.</li>
+</ul>
+</main>
+</body></html>
